@@ -55,6 +55,7 @@ Then open <http://localhost:8000>. Opening `index.html` directly also works, exc
 | `js/styles.js` | The five interior styles |
 | `js/catalog.js` | Furniture and fixed units |
 | `js/textures.js`, `js/scene.js` | Materials, light and the 3D model |
+| `js/pictures.js` | Icons, and the small pictures of furniture, styles and layouts |
 | `js/store.js` | Saving, home files, picture and PDF import |
 | `js/app.js` | The rest of the interface |
 | `js/sample.js` | The made-up sample home |

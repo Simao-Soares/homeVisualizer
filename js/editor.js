@@ -1,6 +1,4 @@
 // Floor plan editor: trace over a picture of the plan, or draw from measurements. Works on a copy; nothing changes until you save.
-const NS = 'http://www.w3.org/2000/svg';
-const svg = (tag, a = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) if (v !== undefined) e.setAttribute(k, v); e.append(...kids); return e; };
 const STEPS = [['plan', 'Scale'], ['walls', 'Walls'], ['open', 'Doors and windows'], ['fixed', 'Fixed units'], ['rooms', 'Rooms']];
 const WALLS = { outer: ['Outside wall', 30, 'wall'], inner: ['Inside wall', 10, 'wall'], line: ['Divider, no wall', 6, 'line'] };
 const E = { on: false };

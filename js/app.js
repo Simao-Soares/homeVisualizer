@@ -12,7 +12,7 @@ const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 // ---------- Room layouts. Every home has your own arrangement and two that are worked out for its rooms;
 // a home file can bring hand-made ones as well.
 const AUTO = {
-  today: { n: 'My own arrangement', own: 'Empty, just the doors', line: 'Start with empty rooms and add furniture from the list below, or pick a style to see your pieces in another look.', styled: 'Your own arrangement, dressed in this style. Every piece keeps its place.' },
+  today: { n: 'My own arrangement', own: 'Empty, just the doors', line: 'Start with empty rooms and add furniture, or pick a style to see your pieces in another look.', styled: 'Your own arrangement, dressed in this style. Every piece keeps its place.' },
   one: { n: 'Suggested layout', line: 'Furnished for you from the room sizes. Doors, windows and walkways are kept clear. Move anything you like.' },
   two: { n: 'Another suggestion', line: 'A second way to use the same rooms, with a corner sofa or round tables where they fit.' }
 };
@@ -67,7 +67,7 @@ function tag(e, x, y, z, show = true) {
   if (ok) e.style.transform = `translate(${(v.x + 1) / 2 * canvas.clientWidth}px,${(1 - v.y) / 2 * canvas.clientHeight}px) translate(-50%,-50%)`;
 }
 function measure() {
-  const i = S(), show = i && mode !== 'walk', pts = [];
+  const i = S(), show = i && (mode === 'plan' || mode === 'orbit' && tray === 'size'), pts = [];
   if (show) {
     const y = i.y / 100 + 0.05;
     gaps(i, L().items).forEach(({ d, from, dir }, k) => {
@@ -104,15 +104,16 @@ function resize() {
 new ResizeObserver(resize).observe($('stage'));
 
 const HINTS = {
-  plan: 'Drag furniture to move it. Drag the floor to pan, scroll or pinch to zoom.',
-  orbit: 'Click furniture, then drag it. Drag elsewhere to turn, scroll or pinch to zoom.',
-  walk: 'Drag to look around. Click the floor to walk there, or use W A S D.'
+  plan: 'Drag furniture to move it. Drag the floor to slide the plan.',
+  orbit: 'Drag to turn the home. Tap a piece of furniture to change it.',
+  walk: 'Drag to look around. Tap the floor to walk there.'
 };
-const press = (id, val) => { for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === val); };
+const press = (id, val) => { for (const b of $(id).querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', b.dataset.v === val); };
+const chosen = (id, act) => $(id).onclick = e => { const b = e.target.closest('[data-v]'); if (b) act(b.dataset.v); };
+const showHint = () => $('hint').textContent = selected ? 'Now drag it where you want it, or use the buttons below.' : HINTS[mode];
 function setMode(m) {
   mode = m; orbitCtl.enabled = m === 'orbit'; planCtl.enabled = m === 'plan';
-  press('modes', m); $('hint').textContent = HINTS[m];
-  
+  press('modes', m); showHint(); $('zoom').hidden = m === 'walk'; $('steps').hidden = m !== 'walk';
   draw();
 }
 
@@ -147,12 +148,12 @@ function undo() {
 }
 // ---------- Saving: the open home is written to this browser shortly after every change
 let timer, saving = null, asked = false;
-const status = t => $('saved').textContent = t;
-function changed() { home.changed = Date.now(); if (home.sample) { home.sample = false; home.touched = true; } status(Store.lasting ? 'Saving…' : 'Not saved: this browser blocks storage'); clearTimeout(timer); timer = setTimeout(save, 600); }
+const warned = new Set(), status = t => { if (t.startsWith('Not saved') && !warned.has(t)) { warned.add(t); toast(t); } $('saved').textContent = t; };
+function changed() { home.changed = Date.now(); home.sample = false; status(Store.lasting ? 'Saving…' : 'Not saved: this browser blocks storage'); clearTimeout(timer); timer = setTimeout(save, 600); }
 async function save() {
   clearTimeout(timer); timer = null; if (!home) return; home.layouts = layouts; home.cur = cur; const copy = clone(home);
   saving = (async () => {
-    try { await Store.put('homes', copy.id, copy); if (!timer) status(Store.lasting ? 'Saved in this browser' : 'Not saved: this browser blocks storage. Save a home file to keep it.'); if (!asked) { asked = true; navigator.storage?.persist?.().catch(() => {}); } }
+    try { await Store.put('homes', copy.id, copy); if (!timer) status(Store.lasting ? 'Saved' : 'Not saved: this browser blocks storage. Save a home file to keep it.'); if (!asked) { asked = true; navigator.storage?.persist?.().catch(() => {}); } }
     catch { status('Not saved: this browser is out of space. Save a home file to keep your work.'); }
   })(); return saving;
 }
@@ -170,7 +171,7 @@ function useLook(style, plan) {
   if (mode === 'walk' && moved) { stand(); draw(); }
 }
 // Picking a layout: today's arrangement comes back the way you last saw it (your own furniture at first); the others need a style.
-const usePlan = plan => { const l = L(); useLook(plan === 'today' ? l.now ?? 'own' : STYLES[l.style] ? l.style : l.last ?? 'scandi', plan); };
+const usePlan = plan => useLook(styleFor(plan), plan);
 // Where walking starts: in the main room, looking down its longest line of sight
 function stand() {
   const v = planOf(L().plan2)?.view; if (v) return eye(...v);
@@ -182,82 +183,135 @@ function stand() {
   }
   eye(...(best ? [best.p, best.to] : [r.mid, along(r.mid, [0, -1], 100)]));
 }
+function cards(box, list) {
+  const now = [...box.children], keep = now.length === list.length && list.every((c, k) => now[k].dataset.key === c.key);
+  const all = list.map((c, k) => {
+    const b = keep ? now[k] : el('button', { className: 'card' }, el('span', { className: 'pic' }), el('span', { className: 'mix' }), el('b'), el('small')), [pic, mix, name, sub] = b.children;
+    b.dataset.key = c.key; b.onclick = c.act; b.disabled = !!c.off; if ('on' in c) b.setAttribute('aria-pressed', c.on);
+    name.textContent = c.n; sub.textContent = c.sub ?? ''; sub.hidden = !c.sub; mix.hidden = !c.mix;
+    if (c.mix) mix.replaceChildren(...c.mix.map(([colour], q) => { const e = el('span'); e.style.cssText = `flex:${[6, 3, 1][q]};background:${colour}`; return e; }));
+    if (c.pic) pic.replaceChildren(c.pic); else if (c.colour) pic.style.background = c.colour;
+    else { if (!pic.firstChild) pic.append(el('canvas')); c.canvas = pic.firstChild; }
+    return b;
+  });
+  if (!keep) box.replaceChildren(...all);
+  for (const c of list) if (c.canvas) Pictures.put(c.canvas, c.items);
+}
+const chips = (box, list) => {
+  const now = [...box.children], keep = now.length === list.length && list.every((c, k) => now[k].dataset.key === c.key), all = list.map((c, k) => { const b = keep ? now[k] : el('button'); b.dataset.key = c.key; b.textContent = c.n; b.onclick = c.act; b.setAttribute('aria-pressed', c.on); return b; });
+  if (!keep) box.replaceChildren(...all);
+};
+const corner = k => {
+  const m = STYLES[k].make(), at = (i, x, z, r = 0) => fill({ ...i, x, z, r }, '');
+  return [at({ t: 'rug', w: 280, d: 190, ...m.rug }, 0, 70), at(m.sofa, 0, 0), at(m.coffee, 0, 105), at(m.chair, -165, 95, 70), at(m.lamp, 160, -5)];
+};
+const styleFor = plan => { const l = L(); return plan === 'today' ? l.now ?? 'own' : STYLES[l.style] ? l.style : l.last ?? 'scandi'; };
 function showStyle() {
-  const l = L(), p = planOf(l.plan2), s = STYLES[l.style], now = l.plan2 === 'today', sel = $('look'), mineOpt = sel.querySelector('[value=own]'), fact = (a, b) => el('li', {}, el('b', { textContent: a }), el('span', { textContent: b }));
-  if (now && !mineOpt) sel.prepend(el('option', { value: 'own', textContent: home.presets ? 'Your own furniture' : 'My own furniture' })); else if (!now && mineOpt) mineOpt.remove();
-  $('room2').value = p ? l.plan2 : ''; sel.disabled = !p; sel.value = p ? l.style : '';
-  for (const { r, e } of roomTags) e.textContent = p?.names?.[r.id] ?? r.n;
-  $('planLine').textContent = !p ? 'A copy you saved earlier.' : now && s ? p.styled : p.line; $('planFacts').hidden = !p?.facts?.length; $('planMore').hidden = !p?.good; $('lookCard').hidden = !p || !s; $('lookNote').hidden = !now || !!s;
-  if (!p) return;
-  $('planFacts').replaceChildren(...(p.facts ?? []).map(f => fact(f[0], f[1])));
-  if (p.good) { $('why').replaceChildren(...p.good.map(t => el('li', { textContent: t }))); $('mind').textContent = p.mind ? 'Worth knowing: ' + p.mind : ''; }
-  if (!s) return;
-  $('lookLine').textContent = s.line;
-  $('mix').replaceChildren(...s.mix.map(([c, n], k) => { const b = el('div', {}, el('b', { textContent: [60, 30, 10][k] + '%' }), el('span', { textContent: n })); b.style.setProperty('--c', c); b.style.setProperty('--w', [6, 3, 1][k]); return b; }));
-  const mine = [...new Set(l.items.filter(i => i.n.startsWith('Your ')).map(i => i.n.slice(5)))];
-  $('keeps').textContent = (mine.length ? 'Uses what you own: ' + mine.join(', ') + '. ' : '') + (home.presets ? '' : 'Doors: ' + s.doors + '.');
+  const l = L(), p = planOf(l.plan2), now = l.plan2 === 'today', own = ownOf(l), mine = [...new Set(l.items.filter(i => i.n.startsWith('Your ')).map(i => i.n.slice(5)))];
+  cards($('styleCards'), [...(now ? [{ key: 'own', n: home.presets ? 'Your own furniture' : 'My own furniture', sub: 'As you placed it', pic: icon('heart'), on: l.style === 'own', act: () => useLook('own', 'today') }] : []),
+    ...Object.entries(STYLES).map(([k, s]) => ({ key: k, n: s.n, sub: s.line, mix: s.mix, items: corner(k), on: !!p && l.style === k, off: !p, act: () => useLook(k, L().plan2) }))]);
+  $('keeps').textContent = !p ? 'This is a version you saved earlier. Pick an arrangement below to use styles again.' : STYLES[l.style] && mine.length ? 'Uses what you own: ' + mine.join(', ') + '.' : '';
+  cards($('planCards'), Object.entries(plans()).map(([k, q]) => { const key = keyOf(styleFor(k), k); return { key: k, n: q.n, pic: miniPlan(HOUSE, key === lookKey(l) ? l.items : l.looks?.[key] ?? (key === 'custom' ? [] : styleItems(key, own))), on: k === l.plan2, act: () => usePlan(k) }; }));
+  $('planLine').textContent = !p ? '' : now && STYLES[l.style] ? p.styled : p.line; $('planFacts').hidden = !p?.facts?.length; $('planMore').hidden = !p?.good; $('lookReset').disabled = !p;
+  $('planFacts').replaceChildren(...(p?.facts ?? []).map(f => el('li', {}, el('b', { textContent: f[0] }), el('span', { textContent: f[1] }))));
+  if (p?.good) { $('why').replaceChildren(...p.good.map(t => el('li', { textContent: t }))); $('mind').textContent = p.mind ? 'Worth knowing: ' + p.mind : ''; }
 }
 
 const FABRIC = ['#f2ede4', '#d8ccb8', '#b9a58a', '#8c6f56', '#a8522f', '#c98a4b', '#d9b25f', '#77805c', '#3f5b4a', '#2a7a8c', '#34495e', '#8b8f94', '#4a4d52', '#1e1f22'];
 const WOOD = ['#e0c8a4', '#c8a67c', '#b98a5c', '#8a5230', '#6b3f28', '#3a2420', '#f2f2f0', '#8f9294', '#2e2a28', '#c9a26a'];
 const PAINT = [WHITE, '#e9e2d4', '#ddd0bd', '#cdb9a2', '#c99f84', '#b8694a', '#d9c48f', '#b7bda3', '#7f8b6d', '#4c5f52', '#b5c6cc', '#6f8e9c', '#2f4a5a', '#a9a5a0', '#4b4a4a'];
-const swatches = (box, list, pick) => box.replaceChildren(...list.map(c => { const b = el('button', { ariaLabel: 'Colour ' + c, title: c, onclick: () => pick(c) }); b.style.background = c; return b; }));
-
-function refresh() {
-  const l = L(), i = S();
-  const copy = cur !== layouts[0].id;
-  $('layout').replaceChildren(...layouts.map(q => el('option', { value: q.id, textContent: q.name, selected: q.id === cur }))); $('pickCopy').hidden = layouts.length < 2; $('editCopy').hidden = !copy;
-  if (document.activeElement !== $('layoutName')) $('layoutName').value = l.name;
-  $('undo').disabled = !undoStack.length;
-  press('lights', l.light); showStyle();
-  const ds = l.items.filter(i => i.t === 'door').map(i => i.o ?? 0); press('doors', ds.length && ds.every(o => o === ds[0]) ? '' + ds[0] : '');
-  $('floor').value = l.floor; $('paint').value = l.paint[$('room').value] ?? WHITE;
-  $('item').hidden = !i;
-  if (i) {
-    for (const k of ['n', 'w', 'd', 'h', 'y', 'r', 'c', 'c2']) if (document.activeElement !== $('f-' + k) || k === 'r') $('f-' + k).value = k === 'r' ? ((i.r % 360) + 360) % 360 : typeof i[k] === 'number' ? Math.round(i[k]) : i[k];
-    $('turnOut').textContent = $('f-r').value + '°';
-    const c = CATALOG[i.t]; $('flip').hidden = !c.flip;
-    for (const k of ['f', 'f2']) { $('w-' + k).hidden = !c[k]; $('f-' + k).value = i[k] ?? c[k] ?? 'paint'; }
-    const pick = (k, list, val) => { $('w-' + k).hidden = !list; if (list) { $('f-' + k).replaceChildren(...Object.entries(list).map(([q, n]) => el('option', { value: q, textContent: Array.isArray(n) ? n[0] : n }))); $('f-' + k).value = val; } };
-    pick('v', c.v, i.v ?? Object.keys(c.v ?? {})[0]); pick('k', c.k, i.k ?? 'hinge'); pick('g', c.g, i.g ?? 'frosted');
-    $('w-o').hidden = i.t !== 'door'; $('f-o').value = i.o ?? 0; $('openOut').textContent = (i.o ?? 0) + '%';
-    $('patName').textContent = i.t === 'door' ? 'Panel or glass' : i.t === 'frame' ? 'Picture' : i.t === 'styling' ? 'Objects' : 'Pattern'; if (i.t === 'door') $('flip').hidden = false;
-    $('w-p').hidden = !c.p;
-    if (c.p) { $('f-p').replaceChildren(...Object.entries(c.p).map(([k, q]) => el('option', { value: k, textContent: q[0] }))); $('f-p').value = i.p ?? (i.t === 'rug' ? 'border' : i.t === 'runner' ? 'stripe' : i.t === 'door' ? 'solid' : i.t === 'styling' ? 'cosy' : 'landscape'); }
+function swatches(box, list, value, pick, live) {
+  if (!box.children.length) {
+    const any = el('input', { type: 'color', ariaLabel: 'Any other colour', title: 'Any other colour' });
+    box.append(...list.map(c => { const b = el('button', { ariaLabel: 'Colour ' + c, title: c, onclick: () => pick(c) }); b.dataset.c = c; b.style.background = c; return b; }), el('label', {}, any));
+    any.oninput = () => live(any.value); any.onchange = commit;
   }
+  for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.c.toLowerCase() === String(value).toLowerCase());
+  const any = box.querySelector('input'); if (document.activeElement !== any) any.value = value;
+}
+
+const GROUPS = { Seating: 'Sofas and chairs', Tables: 'Tables', Storage: 'Cupboards and shelves', Bedroom: 'Bedroom', Lighting: 'Lamps', Textiles: 'Rugs and curtains', Decor: 'Plants and decor', Doors: 'Doors', Other: 'Other' };
+let group = 'Seating', paintId = '';
+function showAdd() {
+  chips($('cats'), [...new Set(Object.values(CATALOG).filter(c => !c.hide).map(c => c.cat))].map(k => ({ key: k, n: GROUPS[k] ?? k, on: k === group, act: () => { group = k; showAdd(); } })));
+  cards($('addCards'), Object.entries(CATALOG).filter(([, c]) => c.cat === group && !c.hide).map(([t, c]) => ({ key: t, n: c.n, sub: `${c.w} × ${c.d} cm`, items: [fill({ t, x: 0, z: 0, y: 0 }, '')], act: () => addNew(t) })));
+}
+function showPaint() {
+  const l = L();
+  chips($('roomChips'), paintable().map(r => ({ key: r.id, n: r.n, on: r.id === paintId, act: () => { paintId = r.id; showPaint(); } })));
+  swatches($('paints'), PAINT, l.paint[paintId] ?? WHITE, c => { paintRoom(c); commit(); }, paintRoom);
+  cards($('floorCards'), Object.entries(FLOORS).map(([k, f]) => ({ key: k, n: f[0], colour: f[1], on: l.floor === k, act: () => { L().floor = k; applyStyle(); commit(); } })));
+}
+function showMore() {
+  const l = L(), ds = l.items.filter(i => i.t === 'door').map(i => i.o ?? 0);
+  press('doors', ds.length && ds.every(o => o === ds[0]) ? '' + ds[0] : '');
+  chips($('versions'), layouts.map(q => ({ key: q.id, n: q.name, on: q.id === cur, act: () => { if (q.id !== cur) go(q.id); } }))); $('versions').hidden = layouts.length < 2; $('editCopy').hidden = cur === layouts[0].id;
+  if (document.activeElement !== $('layoutName')) $('layoutName').value = l.name;
+}
+function showLook() {
+  const i = S(), c = CATALOG[i.t], names = o => Object.entries(o).map(([k, n]) => [k, Array.isArray(n) ? n[0] : n]), finishes = Object.entries(FINISH).filter(([, f]) => f.n).map(([k, f]) => [k, f.n]);
+  for (const [k, list] of [['c', FABRIC], ['c2', WOOD]]) swatches(document.querySelector(`.sw[data-for=${k}]`), list, i[k], q => { edit({ [k]: q }); commit(); }, q => edit({ [k]: q }));
+  $('w-o').hidden = i.t !== 'door'; $('f-o').value = i.o ?? 0; $('openOut').textContent = (i.o ?? 0) + '%';
+  const sets = [
+    ['v', 'Shape', c.v && names(c.v), i.v ?? Object.keys(c.v ?? {})[0]],
+    ['p', { door: 'Panel or glass', frame: 'Picture', styling: 'Objects' }[i.t] ?? 'Pattern', c.p && names(c.p), i.p ?? ({ rug: 'border', runner: 'stripe', door: 'solid', styling: 'cosy' }[i.t] ?? 'landscape')],
+    ['g', 'Glass', c.g && names(c.g), i.g ?? 'frosted'], ['k', 'How it opens', c.k && names(c.k), i.k ?? 'hinge'],
+    ['f', 'Material', c.f && finishes, i.f ?? c.f], ['f2', 'Second material', c.f2 && finishes, i.f2 ?? c.f2]
+  ].filter(q => q[2]), box = $('options'), id = i.t + sets.map(q => q[0]);
+  if (box.dataset.id !== id) { box.dataset.id = id; box.replaceChildren(...sets.flatMap(q => [el('h2', { textContent: q[1] }), el('div', { className: 'cards three' })])); }
+  sets.forEach(([k, , list, val], n) => cards(box.children[n * 2 + 1], list.map(([q, name]) => ({ key: q, n: name, on: q === val, items: [{ ...clone(i), id: '', n: '', x: 0, y: 0, z: 0, r: 0, ...(i.t === 'door' ? { o: k === 'k' ? 50 : 0 } : {}), [k]: q }], act: () => { edit({ [k]: q }); commit(); } }))));
+}
+function showSize() {
+  const i = S();
+  for (const k of ['n', 'w', 'd', 'h', 'y', 'r']) if (document.activeElement !== $('f-' + k) || k === 'r') $('f-' + k).value = k === 'r' ? ((i.r % 360) + 360) % 360 : typeof i[k] === 'number' ? Math.round(i[k]) : i[k];
+  $('turnOut').textContent = $('f-r').value + '°';
+}
+
+const TRAYS = { style: ['Choose a style', showStyle], add: ['Add furniture', showAdd], paint: ['Walls and floors', showPaint], photos: ['Photos of the real rooms', () => {}], more: ['More', showMore], look: ['Change its look', showLook], size: ['Size and position', showSize] };
+let tray = '';
+function openTray(t) {
+  const other = t !== tray; tray = t; $('tray').hidden = !t;
+  for (const k of Object.keys(TRAYS)) $('tray-' + k).hidden = k !== t;
+  for (const b of document.querySelectorAll('[data-tray]')) b.setAttribute('aria-expanded', b.dataset.tray === t);
+  if (!t) return;
+  $('trayT').textContent = TRAYS[t][0]; if (other) $('tray').scrollTop = 0; TRAYS[t][1]();
+}
+for (const b of document.querySelectorAll('[data-tray]')) b.onclick = () => openTray(tray === b.dataset.tray ? '' : b.dataset.tray);
+$('trayClose').onclick = () => openTray('');
+
+const LIGHTS = { day: ['Daytime', 'sunset'], sunset: ['Sunset', 'night'], night: ['Night', 'day'] };
+function refresh() {
+  const l = L(), i = S(), p = planOf(l.plan2), c = i && CATALOG[i.t], forItem = ['look', 'size'].includes(tray);
+  for (const { r, e } of roomTags) e.textContent = p?.names?.[r.id] ?? r.n;
+  $('undo').disabled = !undoStack.length; showHint();
+  $('light').replaceChildren(icon(l.light)); $('light').title = $('light').ariaLabel = `${LIGHTS[l.light][0]}. Change to ${LIGHTS[LIGHTS[l.light][1]][0].toLowerCase()}`;
+  $('dock').hidden = !!i; $('itemDock').hidden = !i;
+  if (i) { $('itemName').textContent = i.n; $('flip').hidden = !c.flip && i.t !== 'door'; }
+  openTray(!!i === forItem ? tray : '');
   draw();
 }
-function select(id) { selected = id; refresh(); if (id) $('item').scrollIntoView({ block: 'nearest' }); }
+function select(id) { selected = id; refresh(); }
 function edit(change) { const i = S(); if (!i) return; Object.assign(i, change); rebuild(i.id); applyStyle(); draw(); }
 
-for (const k of ['w', 'd', 'h', 'y']) $('f-' + k).onchange = e => {
-  const n = +e.target.value, lo = +e.target.min, hi = +e.target.max;
-  if (e.target.value !== '' && Number.isFinite(n)) edit({ [k]: Math.min(hi, Math.max(lo, n)) });
-  e.target.value = S()?.[k]; commit();
-};
+for (const [k, name, min, max] of [['w', 'Width', 2, 600], ['d', 'Depth', 2, 600], ['h', 'Height', 1, 400], ['y', 'Above the floor', 0, 400]]) {
+  const box = el('input', { id: 'f-' + k, type: 'number', min, max, ariaLabel: name + ', cm' }), put = n => { edit({ [k]: Math.min(max, Math.max(min, n)) }); box.value = Math.round(S()[k]); commit(); };
+  box.onchange = () => put(box.value === '' ? S()[k] : +box.value);
+  const by = (n, sign, word) => el('button', { className: 'round', ariaLabel: `${name}: ${word}`, onclick: () => put(S()[k] + n) }, icon(sign));
+  $('sizes').append(el('div', { className: 'size' }, el('span', { textContent: name + ', cm' }), by(-5, 'minus', 'less'), box, by(5, 'plus', 'more')));
+}
 $('f-n').onchange = e => { edit({ n: e.target.value.trim() || CATALOG[S().t].n }); commit(); };
 $('f-r').oninput = e => { edit({ r: +e.target.value }); $('turnOut').textContent = e.target.value + '°'; };
 $('f-r').onchange = commit;
-for (const k of ['c', 'c2']) {
-  $('f-' + k).oninput = e => edit({ [k]: e.target.value });
-  $('f-' + k).onchange = commit;
-  swatches(document.querySelector(`.sw[data-for=${k}]`), k === 'c' ? FABRIC : WOOD, c => { edit({ [k]: c }); commit(); });
-}
-for (const k of ['f', 'f2']) $('f-' + k).append(...Object.entries(FINISH).filter(([, f]) => f.n).map(([q, f]) => el('option', { value: q, textContent: f.n })));
-for (const k of ['f', 'f2', 'p', 'v', 'k', 'g']) $('f-' + k).onchange = e => { edit({ [k]: e.target.value }); commit(); };
 $('f-o').oninput = e => { edit({ o: +e.target.value }); $('openOut').textContent = e.target.value + '%'; }; $('f-o').onchange = commit;
-$('doors').onclick = e => { const v = e.target.dataset.v; if (!v) return; for (const i of L().items) if (i.t === 'door') { i.o = +v; rebuild(i.id); } commit(); };
-$('look').append(...Object.entries(STYLES).map(([k, s]) => el('option', { value: k, textContent: s.n })));
-$('look').onchange = e => useLook(e.target.value, L().plan2);
-$('room2').onchange = e => usePlan(e.target.value);
+chosen('doors', v => { for (const i of L().items) if (i.t === 'door') { i.o = +v; rebuild(i.id); } commit(); });
 $('mixup').onclick = () => { const l = L(), all = Object.keys(STYLES).flatMap(s => Object.keys(plans()).filter(p => p !== 'today').map(p => [s, p])).filter(([s, p]) => s !== l.style && p !== l.plan2); useLook(...all[Math.floor(Math.random() * all.length)]); };
 $('lookReset').onclick = () => { const l = L(), k = lookKey(l); if (k === 'custom') return; l.items = styleItems(k, ownOf(l)); selected = null; const was = before; showLayout(); before = was; commit(); };
 $('turn').onclick = () => { edit({ r: (S().r + (S().t === 'door' ? 180 : 90)) % 360 }); commit(); };
 $('flip').onclick = () => { edit({ m: !S().m }); commit(); };
 $('done').onclick = () => select(null);
-const addItem = i => { L().items.push(i); rebuild(i.id); applyStyle(); selected = i.id; commit(); $('item').scrollIntoView({ block: 'nearest' }); };
+const addItem = i => { L().items.push(i); rebuild(i.id); applyStyle(); selected = i.id; commit(); };
 $('dup').onclick = () => addItem({ ...clone(S()), id: uid(), x: S().x + 30, z: S().z + 30 });
-const removeItem = () => { const id = selected; if (!id) return; L().items = L().items.filter(i => i.id !== id); selected = null; rebuild(id); applyStyle(); commit(); };
+const removeItem = () => { const id = selected; if (!id) return; L().items = L().items.filter(i => i.id !== id); selected = null; rebuild(id); applyStyle(); commit(); toast('Removed. Press Undo to bring it back.'); };
 $('del').onclick = removeItem;
 $('undo').onclick = undo;
 
@@ -265,9 +319,17 @@ function centre() {
   if (mode === 'walk') { const d = 2; return [walkCam.position.x - Math.sin(look.yaw) * d, walkCam.position.z - Math.cos(look.yaw) * d]; }
   const t = (mode === 'plan' ? planCtl : orbitCtl).target; return [t.x, t.z];
 }
-for (const cat of new Set(Object.values(CATALOG).filter(c => !c.hide).map(c => c.cat))) {
-  $('tab-add').append(el('h2', { textContent: cat }), el('div', { className: 'grid' }, ...Object.entries(CATALOG).filter(([, c]) => c.cat === cat && !c.hide).map(([t, c]) =>
-    el('button', { onclick: () => { const [x, z] = centre(); addItem(fill({ t, x: Math.round(Math.min(HOUSE.box[2] - 20, Math.max(HOUSE.box[0] + 20, x * 100))), z: Math.round(Math.min(HOUSE.box[3] - 20, Math.max(HOUSE.box[1] + 20, z * 100))), r: 0 }, uid())); } }, c.n, el('small', { textContent: `${c.w} × ${c.d} cm` })))));
+function freeSpot(i) {
+  const solid = i.h > 5 && i.y < 60, others = solid ? L().items.filter(o => o.h > 5 && o.y < i.y + i.h && o.y + o.h > i.y).map(itemPoly) : [];
+  const fits = (x, z) => { const r = roomAt(x, z), q = itemPoly({ ...i, x, z }); return r && !['outdoor', 'bath'].includes(r.k) && q.every(c => inRoom(c, r)) && !HOUSE.obstacles.some(o => sameHeight(i, o) && overlapOf(q, o.p)) && !others.some(o => overlapOf(q, o)); };
+  for (let far = 0; far <= 900; far += 30) for (let k = 0, n = Math.max(1, Math.round(far / 5)); k < n; k++) {
+    const a = k / n * 2 * Math.PI, x = Math.round(i.x + Math.sin(a) * far), z = Math.round(i.z + Math.cos(a) * far); if (fits(x, z)) return { ...i, x, z };
+  }
+  return i;
+}
+function addNew(t) {
+  const [x, z] = centre();
+  addItem(freeSpot(fill({ t, x: Math.round(Math.min(HOUSE.box[2] - 20, Math.max(HOUSE.box[0] + 20, x * 100))), z: Math.round(Math.min(HOUSE.box[3] - 20, Math.max(HOUSE.box[1] + 20, z * 100))), r: 0 }, uid())));
 }
 // ---------- Photos of the home, beside the model. A photo can remember the spot in the model where it was taken.
 async function showPhotos() {
@@ -294,24 +356,21 @@ $('photoAdd').onclick = () => $('photoFiles').click();
 $('photoSize').onclick = () => $('photo').classList.toggle('big');
 $('photoClose').onclick = () => $('photo').hidden = true;
 
-$('tabs').onclick = e => { const t = e.target.dataset.v; if (t) openTab(t); };
-function openTab(t) { press('tabs', t); for (const k of ['add', 'style', 'photos']) $('tab-' + k).hidden = k !== t; }
-$('modes').onclick = e => e.target.dataset.v && setMode(e.target.dataset.v);
-$('lights').onclick = e => { if (e.target.dataset.v) { L().light = e.target.dataset.v; applyStyle(); commit(); } };
-
+chosen('modes', setMode);
+$('light').onclick = () => { L().light = LIGHTS[L().light][1]; applyStyle(); commit(); };
+for (const b of $('zoom').children) b.onclick = () => {
+  const k = +b.dataset.z;
+  if (mode === 'plan') { planCam.zoom = Math.min(planCtl.maxZoom, Math.max(planCtl.minZoom, planCam.zoom / k)); planCam.updateProjectionMatrix(); planCtl.update(); }
+  else { orbitCam.position.sub(orbitCtl.target).multiplyScalar(k).clampLength(orbitCtl.minDistance, orbitCtl.maxDistance).add(orbitCtl.target); orbitCtl.update(); }
+  draw();
+};
 const paintable = () => HOUSE.rooms.filter(r => home.custom ? !['niche', 'bath'].includes(r.id) : !['bath', 'outdoor'].includes(r.k));
-$('room').onchange = refresh;
-$('floor').append(...Object.entries(FLOORS).map(([k, f]) => el('option', { value: k, textContent: f[0] })));
-$('floor').onchange = e => { L().floor = e.target.value; applyStyle(); commit(); };
-const paintRoom = c => { L().paint[$('room').value] = c; applyStyle(); draw(); };
-$('paint').oninput = e => paintRoom(e.target.value); $('paint').onchange = commit;
-swatches($('paints'), PAINT, c => { paintRoom(c); commit(); });
-$('paintAll').onclick = () => { for (const r of paintable()) L().paint[r.id] = $('paint').value; applyStyle(); commit(); };
-$('paintReset').onclick = () => { delete L().paint[$('room').value]; applyStyle(); commit(); };
+const paintRoom = c => { L().paint[paintId] = c; applyStyle(); draw(); };
+$('paintAll').onclick = () => { const c = L().paint[paintId] ?? WHITE; for (const r of paintable()) L().paint[r.id] = c; applyStyle(); commit(); };
+$('paintReset').onclick = () => { delete L().paint[paintId]; applyStyle(); commit(); };
 
 const go = id => { cur = id; selected = null; undoStack = []; changed(); showLayout(); };
-$('layout').onchange = e => go(e.target.value);
-$('copy').onclick = () => { const l = { ...clone(L()), id: uid(), name: $('room2').selectedOptions[0]?.textContent.slice(0, 40) + ', copy ' + layouts.length }; layouts.push(l); go(l.id); $('layoutName').select(); };
+$('copy').onclick = () => { const l = { ...clone(L()), id: uid(), name: (planOf(L().plan2)?.n ?? L().name).slice(0, 40) + ', copy ' + layouts.length }; layouts.push(l); go(l.id); $('layoutName').select(); };
 $('layoutName').onchange = e => { L().name = e.target.value.trim() || 'Untitled layout'; commit(); };
 // Buttons that destroy something ask for a second press
 const sure = (b, act) => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.was; act(); return; } b.dataset.armed = 1; b.dataset.was = b.textContent; b.textContent = 'Press again to delete'; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.was; } }, 4000); };
@@ -382,23 +441,31 @@ function stride(now) {
   if (!held.size || mode !== 'walk') { walking = false; return; }
   const s = Math.min(0.05, (now - last) / 1000) * 2.2; last = now;
   const f = held.has('w') - held.has('s'), r = held.has('d') - held.has('a');
+  look.yaw += (held.has('q') - held.has('e')) * s * 0.65;
   walkCam.position.x += (-Math.sin(look.yaw) * f + Math.cos(look.yaw) * r) * s; walkCam.position.z += (-Math.cos(look.yaw) * f - Math.sin(look.yaw) * r) * s;
   draw(); requestAnimationFrame(stride);
+}
+const hold = k => { trip++; held.add(k); if (!walking) { walking = true; last = performance.now(); requestAnimationFrame(stride); } };
+for (const b of $('steps').children) {
+  const k = b.dataset.k, stop = () => held.delete(k);
+  b.onpointerdown = () => hold(k); b.onpointerup = b.onpointerleave = b.onpointercancel = stop; b.oncontextmenu = e => e.preventDefault();
+  b.onclick = e => { if (!e.detail) { hold(k); setTimeout(stop, 250); } };
 }
 addEventListener('keydown', e => {
   if (e.target.closest('input,select,dialog') || !$('editor').hidden || document.querySelector('dialog[open]')) return;
   const k = e.key.toLowerCase();
   if ((e.metaKey || e.ctrlKey) && k === 'z') { e.preventDefault(); return undo(); }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (mode === 'walk' && 'wasd'.includes(k)) { trip++; held.add(k); if (!walking) { walking = true; last = performance.now(); requestAnimationFrame(stride); } return; }
-  const i = S(); if (!i) return;
+  if (k === 'escape') return tray ? openTray('') : select(null);
+  const i = S(), go = 'wasdqe'.includes(k) ? k : i ? '' : { arrowup: 'w', arrowdown: 's', arrowleft: 'q', arrowright: 'e' }[k];
+  if (mode === 'walk' && go) { e.preventDefault(); return hold(go); }
+  if (!i) return;
   const step = { arrowleft: [-5, 0], arrowright: [5, 0], arrowup: [0, -5], arrowdown: [0, 5] }[k];
   if (step) { e.preventDefault(); const p = pushOut({ ...i, x: i.x + step[0], z: i.z + step[1] }); edit({ x: p.x, z: p.z }); commit(); }
   else if (k === 'delete' || k === 'backspace') { e.preventDefault(); removeItem(); }
   else if (k === 'r') $('turn').click();
-  else if (k === 'escape') select(null);
 });
-addEventListener('keyup', e => held.delete(e.key.toLowerCase())); addEventListener('blur', () => held.clear());
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); held.delete({ arrowup: 'w', arrowdown: 's', arrowleft: 'q', arrowright: 'e' }[k] ?? k); }); addEventListener('blur', () => held.clear());
 addEventListener('pagehide', () => { if (timer) save(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && timer) save(); });
 
@@ -412,10 +479,9 @@ async function openHome(h, from) {
   layouts = home.layouts?.length ? home.layouts : [firstLayout()]; cur = layouts.some(l => l.id === home.cur) ? home.cur : layouts[0].id;
   for (const l of layouts) if (!keyOf(l.style, l.plan2)) l.plan2 = 'custom';
   roomTags.forEach(t => t.e.remove()); roomTags = HOUSE.rooms.filter(r => home.custom ? r.at && !r.quiet : 1).map(r => ({ r, e: $('labels').appendChild(el('span', { className: 'room', textContent: r.n })) }));
-  $('room2').replaceChildren(...Object.entries(plans()).map(([k, p]) => el('option', { value: k, textContent: p.n })));
-  $('room').replaceChildren(...paintable().map(r => el('option', { value: r.id, textContent: r.n }))); const main = HOUSE.rooms.find(r => r.k === 'living'); if (main) $('room').value = main.id;
-  $('homeName').textContent = home.name; document.title = home.name + ' – Home visualiser'; $('welcome').hidden = !(home.sample || home.touched); $('planEdit').hidden = !!home.custom;
-  await Store.put('kv', 'open', home.id).catch(() => {}); status(home.sample ? 'Try things out here' : 'Saved in this browser');
+  paintId = (HOUSE.rooms.find(r => r.k === 'living') ?? paintable()[0])?.id ?? '';
+  $('homeName').textContent = home.name; document.title = home.name + ' – Home visualiser'; $('planEdit').hidden = !!home.custom;
+  await Store.put('kv', 'open', home.id).catch(() => {}); status(home.sample ? 'Try things out here' : 'Saved');
   frameHome(); showLayout(); stand(); if (mode === 'walk') draw(); showPhotos();
 }
 // Rooms are found from the walls; their names, kinds and floors are kept with the home
@@ -435,7 +501,7 @@ async function homeList() {
     const m2 = Math.round((h.id === home?.id ? HOUSE : derive(h)).rooms.filter(r => r.k !== 'outdoor').reduce((s, r) => s + r.area, 0)), here = h.id === home?.id, live = here ? home : h;
     const name = el('input', { value: h.name, maxLength: 60, ariaLabel: 'Name of this home', onchange: async e => { live.name = e.target.value.trim() || 'Home'; if (here) { $('homeName').textContent = home.name; document.title = home.name + ' – Home visualiser'; changed(); } else await Store.put('homes', h.id, h); } });
     const gone = el('button', { textContent: 'Delete', onclick: () => sure(gone, async () => { clearTimeout(timer); timer = null; for (const id of pictures(live)) await dropFile(id); await Store.del('homes', h.id); if (here) { const left = (await Store.all('homes'))[0]; home = null; await openHome(left ?? sampleHome()); } homeList(); }) });
-    return el('li', { className: here ? 'here' : '' }, name, el('p', { className: 'note', textContent: `${many(h.rooms?.length ?? 0, 'room')}, ${m2} m²${h.photos?.length ? ', ' + many(h.photos.length, 'photo') : ''}${here ? '. Open now' : ''}` }),
+    return el('li', { className: here ? 'here' : '' }, miniPlan(here ? HOUSE : derive(h), (here ? L() : h.layouts?.find(l => l.id === h.cur))?.items ?? []), name, el('p', { className: 'note', textContent: `${many(h.rooms?.length ?? 0, 'room')}, ${m2} m²${h.photos?.length ? ', ' + many(h.photos.length, 'photo') : ''}${here ? '. Open now' : ''}` }),
       el('div', { className: 'row wrap' }, ...(here ? [] : [el('button', { className: 'main', textContent: 'Open', onclick: async () => { $('homes').close(); await openHome(h); } })]), el('button', { textContent: 'Save as file', onclick: () => saveFile(live) }), gone));
   }));
 }
@@ -444,14 +510,14 @@ const sampleHome = () => ({ ...clone(SAMPLE), layouts: [], changed: 0 });
 async function openFile(f) {
   let h; try { h = await readHomeFile(f); } catch { toast('This is not a home file, or it is damaged'); return; }
   const names = (await Store.all('homes')).map(q => q.name); h.id = uid(); h.changed = Date.now(); delete h.sample; delete h.touched; const base = h.name; for (let k = 2; names.includes(h.name); k++) h.name = `${base} (${k})`;
-  await Store.put('homes', h.id, clone(h)); $('homes').close(); await openHome(h); toast(h.name + ' is open');
+  await Store.put('homes', h.id, clone(h)); $('homes').close(); $('welcome').close(); await openHome(h); toast(h.name + ' is open');
 }
 $('homesOpen').onclick = async () => { if (timer) await save(); await homeList(); $('homes').showModal(); };
 $('fileSave').onclick = () => saveFile(home);
 for (const b of document.querySelectorAll('[data-do=openfile]')) b.onclick = () => $('homeFile').click();
 $('homeFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
 for (const b of document.querySelectorAll('[data-do=close]')) b.onclick = () => b.closest('dialog').close();
-for (const b of document.querySelectorAll('[data-do=newhome]')) b.onclick = () => { $('homes').close(); $('newForm').reset(); $('newErr').textContent = ''; $('fresh').showModal(); };
+for (const b of document.querySelectorAll('[data-do=newhome]')) b.onclick = () => { $('homes').close(); $('welcome').close(); $('newForm').reset(); $('newErr').textContent = ''; $('fresh').showModal(); };
 $('newForm').onsubmit = async e => {
   e.preventDefault(); const f = $('newPlan').files[0], h = { id: uid(), name: $('newName').value.trim() || 'My home', ceil: Math.max(180, Math.min(600, +$('newCeil').value || 260)), walls: [], fixed: [], rooms: [], photos: [], layouts: [] };
   $('newGo').disabled = true; $('newErr').textContent = f ? 'Reading the floor plan…' : '';
@@ -468,7 +534,8 @@ async function traceFrom(f, page = 1) {
 $('planEdit').onclick = () => { home.layouts = layouts; home.cur = cur; startEditor(clone(home), false); };
 
 (async () => {
-  openTab('add'); setMode('orbit'); await Store.open(); const id = await Store.get('kv', 'open').catch(() => null); let h = id && await Store.get('homes', id).catch(() => null);
+  setMode('orbit'); await Store.open(); const id = await Store.get('kv', 'open').catch(() => null); let h = id && await Store.get('homes', id).catch(() => null);
   h ??= (await Store.all('homes').catch(() => [])).sort((a, b) => (b.changed ?? 0) - (a.changed ?? 0))[0];
   try { await openHome(h ?? sampleHome()); } catch (e) { console.error(e); await openHome(sampleHome()); toast('Your last home could not be opened. The sample is shown instead.'); }
+  if (home.sample) $('welcome').showModal();
 })();

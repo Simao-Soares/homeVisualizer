@@ -9,19 +9,55 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg hidden><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H8"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
+<symbol id="i-above" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h7M11 4v10M11 18v2M15 11h5"/></symbol>
+<symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4.5" r="1.8"/><path d="m9 21 2.5-6.5L9.5 12l1-4 3 .5 1.500 3 3 1M10.500 8 7.500 9.500 7 13M12 14.500l3 2 .5 4.500"/></symbol>
+<symbol id="i-day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+<symbol id="i-sunset" viewBox="0 0 24 24"><path d="M3 18h18M6 21.500h12M7.500 18a4.500 4.500 0 0 1 9 0M12 7v3M4.500 11.500l1.800 1.300M19.500 11.500l-1.800 1.300M9 5l3-2.500L15 5"/></symbol>
+<symbol id="i-night" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol>
+<symbol id="i-style" viewBox="0 0 24 24"><path d="m12 3 2.200 5.800L20 11l-5.800 2.200L12 19l-2.200-5.800L4 11l5.800-2.200zM19 16.500v4M17 18.500h4"/></symbol>
+<symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8a2.500 2.500 0 0 1 2.500-2.500h9A2.500 2.500 0 0 1 19 8v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM5.500 18v2M18.500 18v2"/></symbol>
+<symbol id="i-roller" viewBox="0 0 24 24"><path d="M4 4h13v5H4zM17 6.500h3V12h-8v3M10.500 15h3v6h-3z"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><path d="M3.500 5h17v14h-17zM4 17l5-5 4 4 2.500-2.500L20 17"/><circle cx="15.500" cy="9" r="1.500"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="19" cy="12" r="1.300"/></symbol>
+<symbol id="i-turn" viewBox="0 0 24 24"><path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600M17.500 2.500v4.300h-4.300"/></symbol>
+<symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3v18M9 7v10H3zM15 7v10h6z"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.500 0 2-1 1.500-2.200-.6-1.500.3-2.800 2-2.800h2.200c1.700 0 2.800-1.300 2.800-3.500 0-4.700-3.800-8.500-8.500-8.500z"/><circle cx="8" cy="11" r="1"/><circle cx="11.500" cy="7.500" r="1"/><circle cx="16" cy="9.500" r="1"/></symbol>
+<symbol id="i-size" viewBox="0 0 24 24"><path d="M9 4H4v5M4 4l6 6M15 20h5v-5M20 20l-6-6"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></symbol>
+<symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 6.500h16M9 6.500V4h6v2.500M6 6.500l1 14h10l1-14M10 10.500v6M14 10.500v6"/></symbol>
+<symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V5M5.500 11.500 12 5l6.500 6.500"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M5.500 12.500 12 19l6.500-6.500"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h9a7 7 0 0 1 7 7v2"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10h-9a7 7 0 0 0-7 7v2"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.500 7.500H8L9.500 5h5L16 7.500h4.500V19h-17z"/><circle cx="12" cy="13" r="3.500"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M12 3v11M7.500 10 12 14.500 16.500 10M4 15v5h16v-5"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2.500h10V19H3z"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 1-4.500L16 4.500 19.500 8l-11 11zM13.500 7 17 10.500"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><path d="M4.500 4.500h15v15h-15z"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11-8.500 11z"/></symbol>
+</svg>
 <main>
   <section id="stage" aria-label="3D view of the home">
     <canvas id="view" tabindex="0" aria-label="Home model. Click furniture to select it, drag to move it."></canvas>
     <div id="labels" aria-hidden="true"></div>
     <div class="bar">
-      <div class="seg" id="modes" role="group" aria-label="View">
-        <button data-v="plan">Plan</button><button data-v="orbit">Model</button><button data-v="walk">Walk</button>
+      <button id="homesOpen" class="float" aria-label="Choose another home"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg><span><b id="homeName"></b><small id="saved"></small></span></button>
+      <div class="seg" id="modes" role="group" aria-label="How to look at the home">
+        <button data-v="orbit"><svg class="ico" aria-hidden="true"><use href="#i-cube"/></svg>3D</button><button data-v="plan"><svg class="ico" aria-hidden="true"><use href="#i-above"/></svg>From above</button><button data-v="walk"><svg class="ico" aria-hidden="true"><use href="#i-walk"/></svg>Walk inside</button>
       </div>
-      <div class="seg" id="lights" role="group" aria-label="Light">
-        <button data-v="day">Day</button><button data-v="sunset">Sunset</button><button data-v="night">Night</button>
-      </div>
-      <button id="undo" class="solo">Undo</button>
-      <button id="shot" class="solo">Save picture</button>
+      <button id="undo" class="float"><svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg><span>Undo</span></button>
+    </div>
+    <div id="pad">
+      <button id="light" class="float round"></button>
+      <div id="zoom"><button class="float round" data-z="0.8" aria-label="Closer"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button><button class="float round" data-z="1.25" aria-label="Further away"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button></div>
+      <div id="steps" role="group" aria-label="Walk"><button class="float round" data-k="w" aria-label="Walk forward"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></button><button class="float round" data-k="q" aria-label="Turn left"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg></button><button class="float round" data-k="s" aria-label="Walk back"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button><button class="float round" data-k="e" aria-label="Turn right"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button></div>
     </div>
     <p id="hint"></p>
     <figure id="photo" hidden>
@@ -29,18 +65,14 @@
       <figcaption><span id="photoName"></span><button id="photoClose">Close</button></figcaption>
     </figure>
   </section>
-  <aside>
-    <header>
-      <button id="homesOpen" aria-label="Choose or manage homes"><span id="homeName"></span><small>Homes</small></button>
-      <p id="saved" role="status"></p>
-      <div class="row wrap"><button id="planEdit">Edit floor plan</button><button id="fileSave">Save as file</button></div>
-    </header>
-    <section id="welcome" hidden>
-      <p><b>This is a made-up sample home.</b> Play with it, or make a model of your own from a floor plan.</p>
-      <div class="row wrap"><button class="main" data-do="newhome">New home</button><button data-do="openfile">Open a home file</button></div>
-    </section>
-    <section id="looks" aria-label="Room layout and interior style">
-      <label class="wide">Room layout<select id="room2"></select></label>
+
+  <section id="tray" aria-labelledby="trayT" hidden>
+    <header><h1 id="trayT"></h1><button id="trayClose" class="round" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div id="tray-style">
+      <div class="cards" id="styleCards"></div>
+      <p id="keeps" class="note"></p>
+      <h2>Where the furniture goes</h2>
+      <div class="cards" id="planCards"></div>
       <div id="planCard">
         <p id="planLine"></p>
         <ul id="planFacts"></ul>
@@ -49,68 +81,68 @@
           <p id="mind"></p>
         </details>
       </div>
-      <label class="wide">Interior style<select id="look"></select></label>
-      <p id="lookNote" class="note">Pick a style to see this same arrangement with new pieces. Your own version is always here to go back to.</p>
-      <div id="lookCard">
-        <p id="lookLine"></p>
-        <div id="mix"></div>
-        <p id="keeps" class="note"></p>
-      </div>
-      <div class="row wrap"><button id="mixup">Surprise me</button><button id="lookReset">Reset this layout</button></div>
-      <div class="doors"><span>Doors</span><div class="seg" id="doors" role="group" aria-label="Doors"><button data-v="0">Closed</button><button data-v="50">Half</button><button data-v="100">Open</button></div></div>
-      <details id="copies"><summary>Saved copies</summary>
-        <p class="note">Save a copy when you like a version, then keep experimenting.</p>
-        <label class="wide" id="pickCopy">Open<select id="layout"></select></label>
-        <div class="row" id="editCopy"><input id="layoutName" aria-label="Name of this copy" maxlength="60"><button id="remove">Delete</button></div>
-        <button id="copy">Save a copy</button>
-      </details>
-    </section>
-    <nav class="seg" id="tabs" aria-label="Panel">
-      <button data-v="add">Furniture</button><button data-v="style">Rooms</button><button data-v="photos">Photos</button>
-    </nav>
-    <div id="item" hidden>
-      <div class="row"><input id="f-n" aria-label="Item name" maxlength="60"><button id="done">Done</button></div>
-      <div class="nums">
-        <label>Width<input id="f-w" type="number" min="2" max="600"></label>
-        <label>Depth<input id="f-d" type="number" min="2" max="600"></label>
-        <label>Height<input id="f-h" type="number" min="1" max="400"></label>
-        <label>Off floor<input id="f-y" type="number" min="0" max="400"></label>
-      </div>
-      <label class="wide">Turn <output id="turnOut"></output><input id="f-r" type="range" min="0" max="355" step="5"></label>
-      <div class="cols">
-        <div><label>Main colour<input id="f-c" type="color"></label><div class="sw" data-for="c"></div></div>
-        <div><label>Second colour<input id="f-c2" type="color"></label><div class="sw" data-for="c2"></div></div>
-      </div>
-      <div class="cols">
-        <label id="w-f">Main material<select id="f-f"></select></label>
-        <label id="w-f2">Second material<select id="f-f2"></select></label>
-        <label id="w-v">Shape<select id="f-v"></select></label>
-        <label id="w-k">How it opens<select id="f-k"></select></label>
-        <label id="w-p"><span id="patName"></span><select id="f-p"></select></label>
-        <label id="w-g">Glass<select id="f-g"></select></label>
-      </div>
-      <label class="wide" id="w-o">Open <output id="openOut"></output><input id="f-o" type="range" min="0" max="100" step="5"></label>
-      <div class="row wrap">
-        <button id="turn">Turn 90°</button><button id="flip">Flip side</button><button id="dup">Duplicate</button><button id="del">Delete</button>
-      </div>
-      <p class="note">Sizes in cm. The numbers around the item show the free space on each side; red is under 60 cm, tight to walk through.</p>
+      <button class="big" id="mixup"><svg class="ico" aria-hidden="true"><use href="#i-dice"/></svg><span><b>Surprise me</b><small>Try a random style and arrangement</small></span></button>
+      <button class="big" id="lookReset"><svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg><span><b>Start this one again</b><small>Put the furniture back where it began</small></span></button>
     </div>
-    <div id="tab-add" class="tab"></div>
-    <div id="tab-style" class="tab" hidden>
-      <label class="wide">Room<select id="room"></select></label>
-      <label class="wide">Wall colour<input id="paint" type="color"></label>
+    <div id="tray-add"><div class="chips" id="cats" role="group" aria-label="Kind of furniture"></div><div class="cards" id="addCards"></div></div>
+    <div id="tray-paint">
+      <h2>Which room?</h2>
+      <div class="chips" id="roomChips" role="group" aria-label="Room"></div>
+      <h2>Wall colour</h2>
       <div class="sw" id="paints"></div>
-      <div class="row wrap"><button id="paintAll">Use in all rooms</button><button id="paintReset">Back to original</button></div>
-      <label class="wide">Wood floors<select id="floor"></select></label>
-      <p class="note">Screen colours are approximate, so test paint with a sample pot.</p>
+      <div class="row wrap"><button id="paintAll">Use in every room</button><button id="paintReset">Back to white</button></div>
+      <h2>Wooden floors, all rooms</h2>
+      <div class="cards three" id="floorCards"></div>
+      <p class="note">Colours on a screen are only close. Test paint with a sample pot.</p>
     </div>
-    <div id="tab-photos" class="tab" hidden>
+    <div id="tray-photos">
       <p class="note" id="photoNote"></p>
-      <button id="photoAdd">Add photos</button><input id="photoFiles" type="file" accept="image/*" multiple hidden>
+      <button class="big" id="photoAdd"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span><b>Add photos</b><small>From this device</small></span></button><input id="photoFiles" type="file" accept="image/*" multiple hidden>
       <div id="photoList"></div>
     </div>
-  </aside>
+    <div id="tray-more">
+      <button class="big" id="shot"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg><span><b>Save a picture</b><small>Of what you see now</small></span></button>
+      <button class="big" id="fileSave"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span><b>Save this home as a file</b><small>To send to family, or keep as a backup</small></span></button>
+      <button class="big" data-do="openfile"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg><span><b>Open a home file</b><small>One that somebody sent you</small></span></button>
+      <button class="big" id="planEdit"><svg class="ico" aria-hidden="true"><use href="#i-pencil"/></svg><span><b>Change walls, doors and rooms</b><small>Opens the floor plan</small></span></button>
+      <h2>Doors inside</h2>
+      <div class="seg" id="doors" role="group" aria-label="Doors"><button data-v="0">Closed</button><button data-v="50">Half open</button><button data-v="100">Open</button></div>
+      <h2>Versions of this home</h2>
+      <p class="note">Keep a version you like, then carry on trying things.</p>
+      <div class="chips" id="versions" role="group" aria-label="Versions"></div>
+      <div class="row" id="editCopy"><input id="layoutName" aria-label="Name of this version" maxlength="60"><button id="remove">Delete</button></div>
+      <button class="big" id="copy"><svg class="ico" aria-hidden="true"><use href="#i-heart"/></svg><span><b>Keep this version</b><small>Saves a copy of how it looks now</small></span></button>
+    </div>
+    <div id="tray-look">
+      <h2>Colour</h2><div class="sw" data-for="c"></div>
+      <h2>Second colour</h2><div class="sw" data-for="c2"></div>
+      <div id="w-o"><h2>How far it is open <output id="openOut"></output></h2><input id="f-o" type="range" min="0" max="100" step="5" aria-label="How far it is open"></div>
+      <div id="options"></div>
+    </div>
+    <div id="tray-size">
+      <div id="sizes"></div>
+      <h2>Turn <output id="turnOut"></output></h2><input id="f-r" type="range" min="0" max="355" step="5" aria-label="Turn">
+      <label class="wide">Name<input id="f-n" maxlength="60"></label>
+      <p class="note">The numbers around it show the free space on each side. Red is under 60 cm: tight to walk through.</p>
+    </div>
+  </section>
+
+  <nav id="dock" aria-label="Change the home">
+    <button data-tray="style"><svg class="ico" aria-hidden="true"><use href="#i-style"/></svg><span>Style</span></button><button data-tray="add"><svg class="ico" aria-hidden="true"><use href="#i-sofa"/></svg><span>Furniture</span></button><button data-tray="paint"><svg class="ico" aria-hidden="true"><use href="#i-roller"/></svg><span>Walls</span></button><button data-tray="photos"><svg class="ico" aria-hidden="true"><use href="#i-photo"/></svg><span>Photos</span></button><button data-tray="more"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg><span>More</span></button>
+  </nav>
+  <nav id="itemDock" aria-label="Change this piece" hidden>
+    <p id="itemName"></p>
+    <div><button id="turn"><svg class="ico" aria-hidden="true"><use href="#i-turn"/></svg><span>Turn</span></button><button data-tray="look"><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg><span>Look</span></button><button data-tray="size"><svg class="ico" aria-hidden="true"><use href="#i-size"/></svg><span>Size</span></button><button id="flip"><svg class="ico" aria-hidden="true"><use href="#i-flip"/></svg><span>Mirror</span></button><button id="dup"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button><button id="del"><svg class="ico" aria-hidden="true"><use href="#i-bin"/></svg><span>Remove</span></button><button id="done" class="main"><svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg><span>Done</span></button></div>
+  </nav>
 </main>
+
+<dialog id="welcome" aria-labelledby="welcomeT">
+  <h1 id="welcomeT">Welcome</h1>
+  <p>See a home in 3D, move the furniture and try new styles. Nothing here can break: there is always an Undo button.</p>
+  <button class="big" data-do="close"><svg class="ico" aria-hidden="true"><use href="#i-sofa"/></svg><span><b>Play with the example home</b><small>A good place to start</small></span></button>
+  <button class="big" data-do="openfile"><svg class="ico" aria-hidden="true"><use href="#i-folder"/></svg><span><b>Open a home someone sent me</b><small>A file ending in .home.json</small></span></button>
+  <button class="big" data-do="newhome"><svg class="ico" aria-hidden="true"><use href="#i-pencil"/></svg><span><b>Make my own home</b><small>From a floor plan or measurements</small></span></button>
+</dialog>
 
 <section id="editor" aria-label="Floor plan editor" hidden>
   <div id="edStage">
@@ -127,7 +159,7 @@
 
 <dialog id="homes" aria-labelledby="homesT">
   <header><h1 id="homesT">Homes</h1><button data-do="close">Close</button></header>
-  <p class="note">Homes are kept in this browser, on this device. Save a home as a file to back it up or send it to someone.</p>
+  <p class="note">Your homes stay on this device. To keep one safe or send it to someone, save it as a file.</p>
   <ul id="homeCards"></ul>
   <div class="row wrap"><button class="main" data-do="newhome">New home</button><button data-do="openfile">Open a home file</button></div>
   <input id="homeFile" type="file" accept=".json,application/json" hidden>
@@ -157,6 +189,7 @@
 <script src="js/sample.js"></script>
 <script src="js/store.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/pictures.js"></script>
 <script src="js/app.js"></script>
 <script src="js/editor.js"></script>
 </body>

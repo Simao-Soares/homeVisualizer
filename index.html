@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home visualiser</title>
+<meta name="description" content="Upload a floor plan, trace it, and walk through your home in 3D with different furniture layouts and styles. Everything stays in your browser.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="3D view of the home">
+    <canvas id="view" tabindex="0" aria-label="Home model. Click furniture to select it, drag to move it."></canvas>
+    <div id="labels" aria-hidden="true"></div>
+    <div class="bar">
+      <div class="seg" id="modes" role="group" aria-label="View">
+        <button data-v="plan">Plan</button><button data-v="orbit">Model</button><button data-v="walk">Walk</button>
+      </div>
+      <div class="seg" id="lights" role="group" aria-label="Light">
+        <button data-v="day">Day</button><button data-v="sunset">Sunset</button><button data-v="night">Night</button>
+      </div>
+      <button id="undo" class="solo">Undo</button>
+      <button id="shot" class="solo">Save picture</button>
+    </div>
+    <p id="hint"></p>
+    <figure id="photo" hidden>
+      <button id="photoSize" aria-label="Enlarge or shrink the photo"><img id="photoImg" alt=""></button>
+      <figcaption><span id="photoName"></span><button id="photoClose">Close</button></figcaption>
+    </figure>
+  </section>
+  <aside>
+    <header>
+      <button id="homesOpen" aria-label="Choose or manage homes"><span id="homeName"></span><small>Homes</small></button>
+      <p id="saved" role="status"></p>
+      <div class="row wrap"><button id="planEdit">Edit floor plan</button><button id="fileSave">Save as file</button></div>
+    </header>
+    <section id="welcome" hidden>
+      <p><b>This is a made-up sample home.</b> Play with it, or make a model of your own from a floor plan.</p>
+      <div class="row wrap"><button class="main" data-do="newhome">New home</button><button data-do="openfile">Open a home file</button></div>
+    </section>
+    <section id="looks" aria-label="Room layout and interior style">
+      <label class="wide">Room layout<select id="room2"></select></label>
+      <div id="planCard">
+        <p id="planLine"></p>
+        <ul id="planFacts"></ul>
+        <details id="planMore"><summary>Why it works, and the catch</summary>
+          <ul id="why"></ul>
+          <p id="mind"></p>
+        </details>
+      </div>
+      <label class="wide">Interior style<select id="look"></select></label>
+      <p id="lookNote" class="note">Pick a style to see this same arrangement with new pieces. Your own version is always here to go back to.</p>
+      <div id="lookCard">
+        <p id="lookLine"></p>
+        <div id="mix"></div>
+        <p id="keeps" class="note"></p>
+      </div>
+      <div class="row wrap"><button id="mixup">Surprise me</button><button id="lookReset">Reset this layout</button></div>
+      <div class="doors"><span>Doors</span><div class="seg" id="doors" role="group" aria-label="Doors"><button data-v="0">Closed</button><button data-v="50">Half</button><button data-v="100">Open</button></div></div>
+      <details id="copies"><summary>Saved copies</summary>
+        <p class="note">Save a copy when you like a version, then keep experimenting.</p>
+        <label class="wide" id="pickCopy">Open<select id="layout"></select></label>
+        <div class="row" id="editCopy"><input id="layoutName" aria-label="Name of this copy" maxlength="60"><button id="remove">Delete</button></div>
+        <button id="copy">Save a copy</button>
+      </details>
+    </section>
+    <nav class="seg" id="tabs" aria-label="Panel">
+      <button data-v="add">Furniture</button><button data-v="style">Rooms</button><button data-v="photos">Photos</button>
+    </nav>
+    <div id="item" hidden>
+      <div class="row"><input id="f-n" aria-label="Item name" maxlength="60"><button id="done">Done</button></div>
+      <div class="nums">
+        <label>Width<input id="f-w" type="number" min="2" max="600"></label>
+        <label>Depth<input id="f-d" type="number" min="2" max="600"></label>
+        <label>Height<input id="f-h" type="number" min="1" max="400"></label>
+        <label>Off floor<input id="f-y" type="number" min="0" max="400"></label>
+      </div>
+      <label class="wide">Turn <output id="turnOut"></output><input id="f-r" type="range" min="0" max="355" step="5"></label>
+      <div class="cols">
+        <div><label>Main colour<input id="f-c" type="color"></label><div class="sw" data-for="c"></div></div>
+        <div><label>Second colour<input id="f-c2" type="color"></label><div class="sw" data-for="c2"></div></div>
+      </div>
+      <div class="cols">
+        <label id="w-f">Main material<select id="f-f"></select></label>
+        <label id="w-f2">Second material<select id="f-f2"></select></label>
+        <label id="w-v">Shape<select id="f-v"></select></label>
+        <label id="w-k">How it opens<select id="f-k"></select></label>
+        <label id="w-p"><span id="patName"></span><select id="f-p"></select></label>
+        <label id="w-g">Glass<select id="f-g"></select></label>
+      </div>
+      <label class="wide" id="w-o">Open <output id="openOut"></output><input id="f-o" type="range" min="0" max="100" step="5"></label>
+      <div class="row wrap">
+        <button id="turn">Turn 90°</button><button id="flip">Flip side</button><button id="dup">Duplicate</button><button id="del">Delete</button>
+      </div>
+      <p class="note">Sizes in cm. The numbers around the item show the free space on each side; red is under 60 cm, tight to walk through.</p>
+    </div>
+    <div id="tab-add" class="tab"></div>
+    <div id="tab-style" class="tab" hidden>
+      <label class="wide">Room<select id="room"></select></label>
+      <label class="wide">Wall colour<input id="paint" type="color"></label>
+      <div class="sw" id="paints"></div>
+      <div class="row wrap"><button id="paintAll">Use in all rooms</button><button id="paintReset">Back to original</button></div>
+      <label class="wide">Wood floors<select id="floor"></select></label>
+      <p class="note">Screen colours are approximate, so test paint with a sample pot.</p>
+    </div>
+    <div id="tab-photos" class="tab" hidden>
+      <p class="note" id="photoNote"></p>
+      <button id="photoAdd">Add photos</button><input id="photoFiles" type="file" accept="image/*" multiple hidden>
+      <div id="photoList"></div>
+    </div>
+  </aside>
+</main>
+
+<section id="editor" aria-label="Floor plan editor" hidden>
+  <div id="edStage">
+    <svg id="edBoard" tabindex="0" role="application" aria-label="Floor plan drawing"></svg>
+    <div class="edZoom"><button id="edIn" aria-label="Zoom in">+</button><button id="edOut" aria-label="Zoom out">−</button><button id="edFit">Fit</button></div>
+  </div>
+  <aside>
+    <header class="edHead"><h1 id="edTitle"></h1><button id="edUndo">Undo</button></header>
+    <nav id="edSteps" aria-label="Steps"></nav>
+    <div id="edBody"></div>
+    <footer class="edFoot"><button id="edCancel">Cancel</button><button id="edSave" class="main">Save and see in 3D</button></footer>
+  </aside>
+</section>
+
+<dialog id="homes" aria-labelledby="homesT">
+  <header><h1 id="homesT">Homes</h1><button data-do="close">Close</button></header>
+  <p class="note">Homes are kept in this browser, on this device. Save a home as a file to back it up or send it to someone.</p>
+  <ul id="homeCards"></ul>
+  <div class="row wrap"><button class="main" data-do="newhome">New home</button><button data-do="openfile">Open a home file</button></div>
+  <input id="homeFile" type="file" accept=".json,application/json" hidden>
+</dialog>
+<dialog id="fresh" aria-labelledby="freshT">
+  <form id="newForm">
+    <header><h1 id="freshT">New home</h1><button type="button" data-do="close">Close</button></header>
+    <label class="wide">Name<input id="newName" maxlength="60" placeholder="e.g. Our flat"></label>
+    <label class="wide">Floor plan, if you have one<input id="newPlan" type="file" accept="image/*,.pdf,application/pdf"></label>
+    <label class="wide" id="newPageRow" hidden>PDF page<input id="newPage" type="number" min="1" value="1"></label>
+    <p class="note">JPG, PNG or PDF. You trace over it in the next step. Without a plan you draw from measurements. Nothing is uploaded: the picture stays on this device.</p>
+    <label class="wide">Ceiling height, cm<input id="newCeil" type="number" min="180" max="600" value="260"></label>
+    <p id="newErr" role="alert"></p>
+    <button id="newGo" class="main">Start drawing</button>
+  </form>
+</dialog>
+<p id="toast" role="status"></p>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/RoundedBoxGeometry.js"></script>
+<script src="js/plan.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/catalog.js"></script>
+<script src="js/styles.js"></script>
+<script src="js/arrange.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/store.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>

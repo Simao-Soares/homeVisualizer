@@ -1,0 +1,4 @@
+# Home files hold floor plans and photos of real homes. Keep them out of the project.
+*.home.json
+.DS_Store
+node_modules/
